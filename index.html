@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lior Dvir — Computational Imaging</title>
+<meta name="description" content="Lior Dvir — computational imaging research and photography.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+  :root { --bg: #FAFAFA; --fg: #111111; --muted: #5A5A5A; --line: #D4D4D4; --slot: #E4E4E4; --slot-fg: #444444; --link: #1D4ED8; --link-hover: #1E3A8A; }
+  body.photo { --bg: #0E0E0E; --fg: #F2F2F2; --muted: #A8A8A8; --line: #3A3A3A; --slot: #1E1E1E; --slot-fg: #A8A8A8; --link: #F2F2F2; --link-hover: #FFFFFF; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font-family: Inter, system-ui, sans-serif; transition: background 0.35s, color 0.35s; }
+  a { color: var(--link); } a:hover { color: var(--link-hover); }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: 0.02em; }
+
+  .toggle { display: flex; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 999px; }
+  .toggle button { min-height: 56px; padding: 0 clamp(12px, 3.5vw, 30px); border: 0; border-radius: 999px; white-space: nowrap; font-size: clamp(13px, 3.6vw, 18px); font-weight: 500; background: transparent; color: var(--fg); }
+  .toggle button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+
+  main { display: flex; flex-direction: column; gap: 56px; }
+  main[hidden] { display: none; }
+  h1 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: clamp(40px, 7vw, 76px); line-height: 1; letter-spacing: -0.03em; }
+
+  .about { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
+  .portrait { flex: 0 0 240px; width: 240px; height: 300px; object-fit: cover; border-radius: 4px; }
+  .bio { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .bio p { margin: 0; font-size: 20px; line-height: 1.5; }
+  .bio p.more { font-size: 16px; line-height: 1.6; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 8px; font-size: 15px; font-weight: 500; }
+  .links a, .paper-links a { padding: 12px 0; }
+
+  h2 { margin: 0 0 8px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .paper { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 0; border-top: 1px solid var(--line); }
+  .teaser { flex: 0 0 200px; width: 200px; height: 120px; object-fit: cover; border-radius: 4px; }
+  .paper-body { flex: 999 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .paper h3 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.35; }
+  .paper .meta { font-size: 15px; color: var(--muted); }
+  .paper .me { color: var(--fg); font-weight: 500; }
+  .paper-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; font-weight: 500; }
+
+  .slot { background: var(--slot); color: var(--slot-fg); display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.06em; }
+
+  #photos { gap: 40px; }
+  .grid { columns: 3 260px; column-gap: 16px; }
+  .grid img, .grid .slot { display: block; width: 100%; margin-bottom: 16px; break-inside: avoid; }
+  .grid .slot { display: flex; aspect-ratio: 3 / 2; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="name">LIOR DVIR</div>
+  <div class="toggle" role="group" aria-label="Choose page">
+    <button type="button" id="btn-academic" aria-pressed="true">Computational Imaging</button>
+    <button type="button" id="btn-photo" aria-pressed="false">Boring Imaging</button>
+  </div>
+</header>
+
+<!-- ===================== COMPUTATIONAL IMAGING ===================== -->
+<main id="academic">
+  <h1>Computational Imaging</h1>
+
+  <section class="about">
+    <!-- PORTRAIT: put your photo at images/portrait.jpg, then replace the next line with:
+         <img class="portrait" src="images/portrait.jpg" alt="Portrait of Lior Dvir"> -->
+    <div class="portrait slot">[YOUR PORTRAIT]</div>
+
+    <div class="bio">
+      <p>I am a PhD student at [YOUR UNIVERSITY], advised by Prof. Yoav Y. Schechner. I work on computational imaging, in collaboration with Dr. Mark Sheinin's Computational Imaging group at the Weizmann Institute of Science.</p>
+      <p class="more">[TWO OR THREE SENTENCES ON YOUR RESEARCH INTERESTS AND BACKGROUND.]</p>
+      <nav class="links" aria-label="Contact and profiles">
+        <a href="mailto:[YOUR EMAIL]">Email</a>
+        <a href="https://scholar.google.com/citations?hl=en&user=uyz1wbQAAAAJ">Google Scholar</a>
+        <a href="https://github.com/liordvir">GitHub</a>
+        <a href="files/cv.pdf">CV (PDF)</a>
+      </nav>
+    </div>
+  </section>
+
+  <section>
+    <h2>Publications</h2>
+
+    <!-- TO ADD A PAPER: copy one whole <article class="paper"> ... </article> block and edit it. Newest first. -->
+    <article class="paper">
+      <!-- TEASER: replace the next line with: <img class="teaser" src="images/paper1.jpg" alt=""> -->
+      <div class="teaser slot">[TEASER FIGURE]</div>
+      <div class="paper-body">
+        <h3>[PAPER TITLE]</h3>
+        <div class="meta"><span class="me">Lior Dvir</span>, [CO-AUTHORS]</div>
+        <div class="meta">ICCP 2026</div>
+        <div class="paper-links">
+          <a href="#">Paper</a><a href="#">Project page</a><a href="#">Code</a><a href="#">BibTeX</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="paper">
+      <div class="teaser slot">[TEASER FIGURE]</div>
+      <div class="paper-body">
+        <h3>[NEXT PAPER TITLE]</h3>
+        <div class="meta"><span class="me">Lior Dvir</span>, [CO-AUTHORS]</div>
+        <div class="meta">[VENUE, YEAR]</div>
+        <div class="paper-links">
+          <a href="#">Paper</a><a href="#">BibTeX</a>
+        </div>
+      </div>
+    </article>
+  </section>
+</main>
+
+<!-- ===================== BORING IMAGING ===================== -->
+<main id="photos" hidden>
+  <h1>Boring Imaging</h1>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  <span>© 2026 Lior Dvir</span>
+  <span>[CITY, COUNTRY]</span>
+</footer>
+
+</div>
+
+<script>
+// TO ADD A PHOTO: upload the file into the "photos" folder, then add its file name to this list.
+// Example: var PHOTOS = ['desert.jpg', 'street-01.jpg'];
+var PHOTOS = [];
+
+var grid = document.getElementById('grid');
+if (PHOTOS.length === 0) {
+  for (var i = 1; i <= 9; i++) {
+    var slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.textContent = '[PHOTO ' + i + ']';
+    grid.appendChild(slot);
+  }
+} else {
+  PHOTOS.forEach(function (file) {
+    var img = document.createElement('img');
+    img.src = 'photos/' + file;
+    img.alt = '';
+    img.loading = 'lazy';
+    grid.appendChild(img);
+  });
+}
+
+// The toggle. The address ends in #boring on the photography page, so each page has its own link.
+function show(photo) {
+  document.body.classList.toggle('photo', photo);
+  document.getElementById('academic').hidden = photo;
+  document.getElementById('photos').hidden = !photo;
+  document.getElementById('btn-academic').setAttribute('aria-pressed', String(!photo));
+  document.getElementById('btn-photo').setAttribute('aria-pressed', String(photo));
+  document.title = photo ? 'Lior Dvir — Boring Imaging' : 'Lior Dvir — Computational Imaging';
+}
+document.getElementById('btn-academic').addEventListener('click', function () { history.replaceState(null, '', location.pathname); show(false); });
+document.getElementById('btn-photo').addEventListener('click', function () { history.replaceState(null, '', '#boring'); show(true); });
+show(location.hash === '#boring');
+</script>
+</body>
+</html>
