@@ -61,6 +61,11 @@
   .grid .item { flex: 1.5 1 390px; min-width: 0; aspect-ratio: 3 / 2; }
   .grid .item img, .grid .item .slot { display: block; width: 100%; height: 100%; object-fit: cover; }
   .grid .item .slot { display: flex; }
+  .grid .item button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  /* Enlarged photo: a dark full-window layer with the photo fitted inside it. */
+  .lightbox { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.94); cursor: zoom-out; touch-action: none; }
+  .lightbox[hidden] { display: none; }
+  .lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .grid::after { content: ''; flex: 1000 1 0; } /* keeps a short last row from being stretched */
 
   footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
@@ -130,6 +135,8 @@
 
 </div>
 
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged photo" hidden><img id="lightbox-img" alt=""></div>
+
 <script>
 // PHOTOS ARE AUTOMATIC: every image you upload into the "photos" folder of the repository appears on the page.
 // They are shown in file-name order, so name them 01-..., 02-... to control the order.
@@ -163,11 +170,54 @@ function showPlaceholders() {
     addItem(slot, ratio);
   });
 }
+// Enlarged view: click a photo to open it, click again or press Esc to close, arrow keys move between photos.
+var lightbox = document.getElementById('lightbox');
+var lightboxImg = document.getElementById('lightbox-img');
+var photoUrls = [];
+var openIndex = -1;
+var openedFrom = null;
+function openPhoto(index) {
+  openIndex = (index + photoUrls.length) % photoUrls.length;
+  lightboxImg.src = photoUrls[openIndex];
+  lightbox.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closePhoto() {
+  lightbox.hidden = true;
+  document.body.style.overflow = '';
+  openIndex = -1;
+  if (openedFrom) openedFrom.focus();
+}
+// On phones: swipe left or right for the next or previous photo; a plain tap closes.
+var touchX = 0, touchY = 0, lastSwipe = 0;
+lightbox.addEventListener('touchstart', function (e) { touchX = e.changedTouches[0].clientX; touchY = e.changedTouches[0].clientY; }, { passive: true });
+lightbox.addEventListener('touchend', function (e) {
+  var dx = e.changedTouches[0].clientX - touchX;
+  var dy = e.changedTouches[0].clientY - touchY;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+    lastSwipe = Date.now();
+    openPhoto(openIndex + (dx < 0 ? 1 : -1));
+  }
+});
+lightbox.addEventListener('click', function () { if (Date.now() - lastSwipe > 350) closePhoto(); });
+document.addEventListener('keydown', function (e) {
+  if (openIndex < 0) return;
+  if (e.key === 'Escape') closePhoto();
+  if (e.key === 'ArrowRight') openPhoto(openIndex + 1);
+  if (e.key === 'ArrowLeft') openPhoto(openIndex - 1);
+});
+
 function showPhotos(urls) {
-  urls.forEach(function (url) {
+  photoUrls = urls;
+  urls.forEach(function (url, index) {
     var img = document.createElement('img');
     img.alt = '';
-    var item = addItem(img, 1.5);
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Enlarge photo ' + (index + 1));
+    button.appendChild(img);
+    button.addEventListener('click', function () { openedFrom = button; openPhoto(index); });
+    var item = addItem(button, 1.5);
     // Once the photo has loaded, use its real proportions.
     img.addEventListener('load', function () { place(item, img.naturalWidth / img.naturalHeight); });
     img.src = url;
