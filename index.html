@@ -65,7 +65,11 @@
   /* Enlarged photo: a dark full-window layer with the photo fitted inside it. */
   .lightbox { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.94); cursor: zoom-out; touch-action: none; }
   .lightbox[hidden] { display: none; }
-  .lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .lightbox figure { position: relative; margin: 0; line-height: 0; }
+  .lightbox img { display: block; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); }
+  /* Folder name, shown in the bottom-right corner of the enlarged photo. */
+  .lightbox figcaption { position: absolute; right: 12px; bottom: 12px; padding: 4px 10px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); color: #FFFFFF; font-size: 14px; line-height: 1.4; letter-spacing: 0.04em; }
+  .lightbox figcaption[hidden] { display: none; }
   .grid::after { content: ''; flex: 1000 1 0; } /* keeps a short last row from being stretched */
 
   footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
@@ -135,13 +139,17 @@
 
 </div>
 
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged photo" hidden><img id="lightbox-img" alt=""></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged photo" hidden><figure><img id="lightbox-img" alt=""><figcaption id="lightbox-label" hidden></figcaption></figure></div>
 
 <script>
 // PHOTOS ARE AUTOMATIC: every image you upload into the "photos" folder of the repository appears on the page.
-// They are shown in file-name order, so name them 01-..., 02-... to control the order.
+// FOLDERS: a photo inside a folder, e.g. photos/London/tube.jpg, shows the folder's name ("London")
+// in the bottom-right corner when it is enlarged. Photos directly in "photos" show no name.
+// ORDER: photos are shown in path order, so a folder's photos stay together. Name files or folders
+// 01-..., 02-... to control the order.
 var REPO = 'liordvir/liordvir.github.io';
-// Optional: to choose photos and their order by hand instead, list file names here, e.g. ['desert.jpg', 'street.jpg'].
+var BRANCH = 'main';
+// Optional: to choose photos and their order by hand instead, list them here, e.g. ['desert.jpg', 'London/tube.jpg'].
 var PHOTOS = [];
 
 // Approximate height of a photo row, in pixels. Larger = bigger photos, fewer per row.
@@ -173,12 +181,15 @@ function showPlaceholders() {
 // Enlarged view: click a photo to open it, click again or press Esc to close, arrow keys move between photos.
 var lightbox = document.getElementById('lightbox');
 var lightboxImg = document.getElementById('lightbox-img');
-var photoUrls = [];
+var lightboxLabel = document.getElementById('lightbox-label');
+var photoList = []; // each entry: { url: 'photos/London/tube.jpg', label: 'London' }
 var openIndex = -1;
 var openedFrom = null;
 function openPhoto(index) {
-  openIndex = (index + photoUrls.length) % photoUrls.length;
-  lightboxImg.src = photoUrls[openIndex];
+  openIndex = (index + photoList.length) % photoList.length;
+  lightboxImg.src = photoList[openIndex].url;
+  lightboxLabel.textContent = photoList[openIndex].label;
+  lightboxLabel.hidden = !photoList[openIndex].label;
   lightbox.hidden = false;
   document.body.style.overflow = 'hidden';
 }
@@ -207,9 +218,18 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowLeft') openPhoto(openIndex - 1);
 });
 
-function showPhotos(urls) {
-  photoUrls = urls;
-  urls.forEach(function (url, index) {
+// Turns a path inside "photos", such as 'London/tube.jpg', into a photo entry. The label is the folder the file sits in.
+function photoEntry(path) {
+  var parts = path.split('/');
+  return {
+    url: 'photos/' + parts.map(encodeURIComponent).join('/'),
+    label: parts.length > 1 ? parts[parts.length - 2] : ''
+  };
+}
+function showPhotos(list) {
+  photoList = list;
+  list.forEach(function (photo, index) {
+    var url = photo.url;
     var img = document.createElement('img');
     img.alt = '';
     var button = document.createElement('button');
@@ -224,17 +244,17 @@ function showPhotos(urls) {
   });
 }
 if (PHOTOS.length > 0) {
-  showPhotos(PHOTOS.map(function (file) { return 'photos/' + file; }));
+  showPhotos(PHOTOS.map(photoEntry));
 } else {
-  // Ask GitHub which files are in the photos folder.
-  fetch('https://api.github.com/repos/' + REPO + '/contents/photos')
+  // Ask GitHub for every file in the repository, then keep the images under "photos" (sub-folders included).
+  fetch('https://api.github.com/repos/' + REPO + '/git/trees/' + BRANCH + '?recursive=1')
     .then(function (response) { if (!response.ok) throw new Error('no photo list'); return response.json(); })
-    .then(function (files) {
-      var urls = files
-        .filter(function (f) { return f.type === 'file' && /\.(jpe?g|png|webp|avif|gif)$/i.test(f.name); })
-        .map(function (f) { return 'photos/' + encodeURIComponent(f.name); });
-      if (urls.length === 0) throw new Error('no photos yet');
-      showPhotos(urls);
+    .then(function (data) {
+      var list = data.tree
+        .filter(function (f) { return f.type === 'blob' && f.path.indexOf('photos/') === 0 && /\.(jpe?g|png|webp|avif|gif)$/i.test(f.path); })
+        .map(function (f) { return photoEntry(f.path.slice('photos/'.length)); });
+      if (list.length === 0) throw new Error('no photos yet');
+      showPhotos(list);
     })
     .catch(showPlaceholders);
 }
