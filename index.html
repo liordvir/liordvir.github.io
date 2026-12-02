@@ -225,6 +225,15 @@ function photoEntry(path) {
     label: parts.length > 1 ? parts[parts.length - 2] : ''
   };
 }
+// How many photos at the top load immediately. The others wait until you scroll close to them.
+var EAGER_PHOTOS = 6;
+// Each photo's proportions are remembered in the browser, so on a return visit the layout is right before the photos arrive.
+var knownRatios = {};
+try { knownRatios = JSON.parse(localStorage.getItem('photo-ratios')) || {}; } catch (e) {}
+function rememberRatio(url, ratio) {
+  knownRatios[url] = Math.round(ratio * 1000) / 1000;
+  try { localStorage.setItem('photo-ratios', JSON.stringify(knownRatios)); } catch (e) {}
+}
 function showPhotos(list) {
   photoList = list;
   list.forEach(function (photo, index) {
@@ -236,15 +245,28 @@ function showPhotos(list) {
     button.setAttribute('aria-label', 'Enlarge photo ' + (index + 1));
     button.appendChild(img);
     button.addEventListener('click', function () { openedFrom = button; openPhoto(index); });
-    var item = addItem(button, 1.5);
+    var item = addItem(button, knownRatios[url] || 1.5);
     // Once the photo has loaded, use its real proportions.
-    img.addEventListener('load', function () { place(item, img.naturalWidth / img.naturalHeight); });
+    img.addEventListener('load', function () {
+      var ratio = img.naturalWidth / img.naturalHeight;
+      place(item, ratio);
+      rememberRatio(url, ratio);
+    });
+    // The first photos load at once with high priority; the rest load only as you scroll near them.
+    img.decoding = 'async';
+    if (index < EAGER_PHOTOS) { img.fetchPriority = 'high'; } else { img.loading = 'lazy'; }
     img.src = url;
   });
 }
-if (PHOTOS.length > 0) {
-  showPhotos(PHOTOS.map(photoEntry));
-} else {
+// Photos are fetched only when the photography page is first opened, not while reading the research page.
+var photosStarted = false;
+function loadPhotos() {
+  if (photosStarted) return;
+  photosStarted = true;
+  if (PHOTOS.length > 0) {
+    showPhotos(PHOTOS.map(photoEntry));
+    return;
+  }
   // Ask GitHub for every file in the repository, then keep the images under "photos" (sub-folders included).
   fetch('https://api.github.com/repos/' + REPO + '/git/trees/' + BRANCH + '?recursive=1')
     .then(function (response) { if (!response.ok) throw new Error('no photo list'); return response.json(); })
@@ -263,6 +285,7 @@ document.getElementById('teaser1').addEventListener('click', function () { this.
 // The toggle. The address ends in #boring on the photography page, so each page has its own link.
 function show(photo) {
   document.body.classList.toggle('photo', photo);
+  if (photo) loadPhotos();
   document.getElementById('academic').hidden = photo;
   document.getElementById('photos').hidden = !photo;
   document.getElementById('btn-academic').setAttribute('aria-pressed', String(!photo));
