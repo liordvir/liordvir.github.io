@@ -137,6 +137,9 @@ var REPO = 'liordvir/liordvir.github.io';
 // Optional: to choose photos and their order by hand instead, list file names here, e.g. ['desert.jpg', 'street.jpg'].
 var PHOTOS = [];
 
+// Approximate height of a photo row, in pixels. Larger = bigger photos, fewer per row.
+var ROW_HEIGHT = 260;
+
 var grid = document.getElementById('grid');
 // Sizes one grid item from its width / height ratio, so rows fill the full width at equal height.
 function place(item, ratio) {
