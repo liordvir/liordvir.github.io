@@ -148,6 +148,10 @@
 // 01-..., 02-... to control the order.
 var REPO = 'liordvir/liordvir.github.io';
 var BRANCH = 'main';
+// FOLDER ORDER: folders named in FIRST_FOLDERS come first, in the order written; folders in LAST_FOLDERS come last.
+// All other folders sit in between, in alphabetical order. Example: ['London', 'NYC'].
+var FIRST_FOLDERS = ['London', 'NYC', 'Princeton', 'Israel'];
+var LAST_FOLDERS = ['Copenhagen'];
 // Optional: to choose photos and their order by hand instead, list them here, e.g. ['desert.jpg', 'London/tube.jpg'].
 var PHOTOS = [];
 
@@ -222,8 +226,19 @@ function photoEntry(path) {
   var parts = path.split('/');
   return {
     url: 'photos/' + parts.map(encodeURIComponent).join('/'),
-    label: parts.length > 1 ? parts[parts.length - 2] : ''
+    label: parts.length > 1 ? parts[parts.length - 2] : '',
+    folder: parts.length > 1 ? parts[0] : ''
   };
+}
+// Position of a photo's folder in the page order: FIRST_FOLDERS, then everything else, then LAST_FOLDERS.
+function folderRank(photo) {
+  var name = photo.folder.toLowerCase();
+  var lower = function (x) { return x.toLowerCase(); };
+  var first = FIRST_FOLDERS.map(lower).indexOf(name);
+  var last = LAST_FOLDERS.map(lower).indexOf(name);
+  if (first >= 0) return first;
+  if (last >= 0) return 2000 + last;
+  return 1000;
 }
 // How many photos at the top load immediately. The others wait until you scroll close to them.
 var EAGER_PHOTOS = 6;
@@ -275,6 +290,8 @@ function loadPhotos() {
         .filter(function (f) { return f.type === 'blob' && f.path.indexOf('photos/') === 0 && /\.(jpe?g|png|webp|avif|gif)$/i.test(f.path); })
         .map(function (f) { return photoEntry(f.path.slice('photos/'.length)); });
       if (list.length === 0) throw new Error('no photos yet');
+      // Keeps the alphabetical order inside each group, and moves whole folders to the front or the back.
+      list.sort(function (a, b) { return folderRank(a) - folderRank(b); });
       showPhotos(list);
     })
     .catch(showPlaceholders);
